@@ -3,6 +3,11 @@ import {
   createWorkerAdapter,
   EndpointContext,
   createFakeExpressApp,
+  DISPLAY_MIGRATION_SQL_CODE_TYPE_STRING,
+  DISPLAY_RAW_SQL_COMMANDS_STRING,
+  TAON_LOCAL_DEV_STRING,
+  TAON_TEMP_STORAGE_STRING,
+  TAON_DEPLOYMENT_ID_STRING,
 } from 'taon/src';
 
 // @ts-ignore
@@ -14,14 +19,19 @@ export default {
   fetch: createWorkerAdapter(app, async (overrideHost, req, res, env) => {
     const start = performance.now();
     const TAON_LOCAL_DEV = env.TAON_LOCAL_DEV === 'true';
+    const DISPLAY_MIGRATION_SQL_CODE_TYPE = env.DISPLAY_MIGRATION_SQL_CODE_TYPE;
 
-    GlobalStorage.set('TAON_LOCAL_DEV', TAON_LOCAL_DEV);
+    GlobalStorage.set(TAON_LOCAL_DEV_STRING, TAON_LOCAL_DEV);
     GlobalStorage.set(
-      'DISPLAY_RAW_SQL_COMMANDS',
+      DISPLAY_RAW_SQL_COMMANDS_STRING,
       env.DISPLAY_RAW_SQL_COMMANDS,
     );
-    GlobalStorage.set('TAON_DEPLOYMENT_ID', env.TAON_DEPLOYMENT_ID);
-    GlobalStorage.set('TAON_TEMP_STORAGE', env.TAON_TEMP_STORAGE);
+    GlobalStorage.set(
+      DISPLAY_MIGRATION_SQL_CODE_TYPE_STRING,
+      DISPLAY_MIGRATION_SQL_CODE_TYPE,
+    );
+    GlobalStorage.set(TAON_DEPLOYMENT_ID_STRING, env.TAON_DEPLOYMENT_ID);
+    GlobalStorage.set(TAON_TEMP_STORAGE_STRING, env.TAON_TEMP_STORAGE);
     GlobalStorage.set(
       UtilsSecretEnv.MASTER_PASS_KEY,
       env[UtilsSecretEnv.MASTER_PASS_KEY],
@@ -30,14 +40,22 @@ export default {
     // console.log('REQUEST DONE!')
     // console.log({ overrideHost });
     // console.log({ env });
-    console.log('[WORKER] startFn START');
+    const onlyMigrationRevertAll = DISPLAY_MIGRATION_SQL_CODE_TYPE === 'down';
+    console.log(
+      `[WORKER] startFn START env.TAON_DEPLOYMENT_ID=${env.TAON_DEPLOYMENT_ID}`,
+    );
+    console.log(`[WORKER] onlyMigrationRevertAll=${onlyMigrationRevertAll}`);
     await startFn({
       overrideExpressApp: app,
       overrideHost,
       cloudflareEnv: env,
+      // to apply all I just need clear db.. not need for flag
+      onlyMigrationRevertAll,
     });
 
-    console.log(`[WORKER] startFn DONE ${performance.now() - start}`);
+    console.log(
+      `[WORKER] startFn DONE ${performance.now() - start},  env.TAON_DEPLOYMENT_ID=${env.TAON_DEPLOYMENT_ID}`,
+    );
 
     // @ts-ignore
     var ContextsEndpointStorageInstance = // @ts-ignore
@@ -46,13 +64,17 @@ export default {
     const endpoints: EndpointContext[] =
       ContextsEndpointStorageInstance.arr || [];
 
-    console.log('[WORKER] controllers hooks START');
+    console.log(
+      `[WORKER] controllers hooks START  env.TAON_DEPLOYMENT_ID=${env.TAON_DEPLOYMENT_ID}`,
+    );
     await Promise.all(
       endpoints.map(c =>
         c.initControllersHook(ContextsEndpointStorageInstance),
       ),
     );
-    console.log(`[WORKER] controllers hooks DONE ${performance.now() - start}`);
+    console.log(
+      `[WORKER] controllers hooks DONE ${performance.now() - start}  env.TAON_DEPLOYMENT_ID=${env.TAON_DEPLOYMENT_ID}`,
+    );
     console.log(ContextsEndpointStorageInstance.SPECIAL_APP_READY_MESSAGE);
   }),
 };

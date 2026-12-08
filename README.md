@@ -20,13 +20,18 @@ entitlement expirations.
 
 Register these events on the **same** webhook endpoint:
 
-- `checkout.session.completed`, `checkout.session.expired`
+- `checkout.session.completed`,
+- `checkout.session.expired`,
 - `checkout.session.async_payment_succeeded`,
   `checkout.session.async_payment_failed` (for delayed payment methods)
-- `customer.subscription.created`, `customer.subscription.updated`,
-  `customer.subscription.deleted`
-- `invoice.paid`, `invoice.payment_failed`
-- `charge.refunded`, `charge.dispute.closed`
+- `customer.subscription.created`,
+- `customer.subscription.updated`,
+- `customer.subscription.deleted`,
+- `invoice.paid`,
+- `invoice.payment_failed`,
+- `charge.refunded`,
+- `charge.dispute.closed`,
+- `invoice.payment_succeeded`,
 
 `invoice.payment_succeeded` is also accepted for existing Stripe configurations.
 Handlers retrieve current Stripe resources rather than trusting an older event's
